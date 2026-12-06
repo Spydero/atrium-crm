@@ -1,6 +1,18 @@
-# Atrium - Brokerage OS (V1.1)
+# Atrium CRM
 
-Internal CRM for real-estate brokerages: **listings**, **leads** (with Lead Fuse), **calendar / Viewing OS**, **Money Map**, **Reports**, **Settings**, maps/places, and **client shortlist links**.
+Atrium helps real estate brokers manage enquiries, schedule viewings and share property shortlists with buyers. Brokers work in a private workspace. Clients can review selected listings and message their broker through a shortlist link.
+
+[Browse the demo screens](design/screenshots/README.md) · [Run locally](#quick-start) · [See how lead merging works](#merging-duplicate-enquiries)
+
+![Atrium property listings in a fictional demo brokerage](design/screenshots/current/06-listings.jpg)
+
+## Merging duplicate enquiries
+
+Suppose a buyer enquires twice. One record has the viewing appointment and the other has the broker’s notes. Deleting either record outright would lose context.
+
+The broker chooses which lead to keep. The [merge route](api/src/routes/leads.ts) checks that the selected records belong to the brokerage. If a record marked for removal has a private client conversation, the route refuses the merge. The broker can keep that record as primary or leave the leads separate.
+
+For an accepted merge, a single database transaction moves related records, including notes, activity and calendar events, to the retained lead. It removes the duplicates and records the merge. The [integration cases](api/tests/leads-bulk-merge.test.ts) cover moving related records, merging several duplicates and rejecting invalid selections.
 
 ## Stack
 
