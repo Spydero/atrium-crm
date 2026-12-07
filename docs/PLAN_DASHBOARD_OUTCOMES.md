@@ -1,6 +1,8 @@
 # Dashboard / Money Map comparative charts
 
-Plan only. Sources: HubSpot, Pipedrive, Follow Up Boss, Salesforce practices + Atrium code (`api/src/routes/dashboard.ts`, Money Map). Grok + multi-search review 2026-10-31.
+Historical planning record. See the [current roadmap](plan.md) for implementation and verification status.
+
+Plan only. Sources: HubSpot, Pipedrive, Follow Up Boss, Salesforce practices + Atrium code (`apps/api/src/modules/dashboard/routes.ts`, Money Map). Grok + multi-search review 2026-10-31.
 
 ## Verdict
 

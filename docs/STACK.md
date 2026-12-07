@@ -1,16 +1,12 @@
-# Atrium - Stack & V1 decisions
+# Atrium stack
 
-Working product name: **Atrium** (rename anytime).  
-UI: dark shell + gulf accent (evolving). Signal-style lead drawer later (no AI yet).  
-**Market: dynamic / org-configured. Not Dubai-only.** UAE names in seed are demo data only.
-
----
+See [architecture](architecture.md) for current boundaries and [deployment](deployment.md) for storage and hosting. The V1 decisions below retain historical context.
 
 ## Confirmed stack
 
 | Layer | Choice | Why |
 |-------|--------|-----|
-| Frontend | **Next.js 15** (App Router) + TypeScript | Your stack; SSR/marketing + app shell |
+| Frontend | **Next.js 16** (App Router) + TypeScript | Your stack; SSR/marketing + app shell |
 | UI | **Tailwind CSS** + CSS variables (Cove tokens) | Fast, controllable; no heavy UI kit |
 | Icons | **lucide-react** | Clean outline icons |
 | Charts (KPI strip) | **recharts** | Lightweight for V1 metrics |
@@ -18,11 +14,11 @@ UI: dark shell + gulf accent (evolving). Signal-style lead drawer later (no AI y
 | ORM | **Prisma** | Your stack |
 | Database | **PostgreSQL** | Prisma target |
 | Auth | **Better Auth** + Prisma adapter | Your preference; sessions in Postgres |
-| Auth plugins | `emailAndPassword`, **organization** | Brokerage + member roles |
+| Auth plugins | `emailAndPassword`, application-managed organization membership | Brokerage + member roles |
 | Validation | **Zod** | Shared request/body schemas |
-| File uploads | **Multer** → local `/uploads` (dev); S3-compatible later | Listings photos for showcase |
-| PDF brochures | Later (jsPDF / @react-pdf) | Not V1.0 day one |
-| Monorepo layout | **Two folders**: `apps/web` (Next), `apps/api` (Express) | Clear boundaries; or `web/` + `api/` at root |
+| File uploads | **Multer** → local files or PostgreSQL StoredFile | Listings photos for showcase |
+| PDF brochures | PDFKit | Server-generated exports |
+| Monorepo layout | npm workspaces | apps/api, apps/web and apps/admin |
 
 Optional later: Redis, queues, S3, Resend/email, **Google OAuth login**, **Google Calendar OAuth**, Better Auth social providers.
 
@@ -105,32 +101,32 @@ Docs: [Better Auth](https://www.better-auth.com/) · [Prisma adapter](https://ww
 1. `SourceSpend` (monthly entered spend per org channel key, carry-forward) and `Lead.wonAt`
 2. `GET /api/money/map` (date range, previous period, conversion rates, cues, callouts, at-risk by lead) and `GET/PUT /api/money/spend`
 3. Pure maths in `moneyStats.ts`; UI with KPI deltas, chart, sortable table, spend drawer, deep links into Leads
-4. Tests: `api/tests/moneyMap.test.ts`, browser `web/scripts/money-map-ui-test.mjs`
+4. Tests: `apps/api/tests/moneyMap.test.ts`, browser `apps/web/scripts/money-map-ui-test.mjs`
 
 ### V1.2 - Bulk actions + duplicate merge
 1. `GET /api/leads/agents`, `GET /api/leads/duplicates`, `GET /api/leads/compare?ids=`
 2. `POST /api/leads/bulk` (stage, assign, unassign) and `POST /api/leads/merge`, all before `/:id` routes
-3. Pure rules in `api/src/lib/leadTools.ts` (unit tested); merge runs in one Prisma transaction
+3. Pure rules in `apps/api/src/modules/leads/leadTools.ts` (unit tested); merge runs in one Prisma transaction
 4. UI: `LeadDuplicates.tsx` dialogs (portaled to body), Select mode on `/app/leads`
-5. Tests: `npm test` in `api` (unit + integration, needs the API running and seeded); browser test `web/scripts/bulk-merge-ui-test.mjs`
+5. Tests: `npm test` in `apps/api` (unit + integration, needs the API running and seeded); browser test `apps/web/scripts/bulk-merge-ui-test.mjs`
 
 ### V1.4 - Downloadable guides
 1. Prisma: `Guide`, `GuideRequest` (personal token, consent record, campaign tags), `GuideDailyStat` (views and open downloads, no personal data); `Lead.phone` is now optional; `LeadSource.GUIDE`; org `privacyUrl`, `licenseLabel`, `licenseNumber`
-2. Private storage: PDFs live in `api/storage/guides` (git ignored, never served statically). Only `GET /api/public/guide-files/:token` and `GET /api/public/guides/:org/:guide/file` (open guides) stream them
+2. Private storage: in filesystem mode PDFs live in `apps/api/storage/guides` (git ignored, never served statically). Only `GET /api/public/guide-files/:token` and `GET /api/public/guides/:org/:guide/file` (open guides) stream them
 3. Public API (`/api/public`, no auth, org from the URL slug): guide library, guide page, view counter, request form, thank-you data, downloads
 4. Admin API (`/api/guides`): list with funnel stats, create, edit, status, PDF and cover upload, request log, CSV
 5. `recordGuideRequest` (`guideService.ts`): one transaction that finds or creates the lead, logs source and activity, stores the request and consent, and schedules a next business day follow-up
 6. Pure helpers in `guideTools.ts` (slugs, tokens, PDF and image checks, rate limiter, channel names); funnel maths in `guideStats.ts`, reused by Reports
 7. Web: `/app/guides`, `/app/guides/[id]`, public `/guides/[org]`, `/guides/[org]/[guide]`, personal link `/g/[token]`
-8. Tests: `api/tests/guideTools.test.ts` (unit), `api/tests/guides.test.ts` and `api/tests/guidesInsights.test.ts` (integration: filters, sort, trend equals the card numbers), browser tests `web/scripts/guides-ui-test.mjs` and `web/scripts/guides-insights-ui-test.mjs`
+8. Tests: `apps/api/tests/guideTools.test.ts` (unit), `apps/api/tests/guides.test.ts` and `apps/api/tests/guidesInsights.test.ts` (integration: filters, sort, trend equals the card numbers), browser tests `apps/web/scripts/guides-ui-test.mjs` and `apps/web/scripts/guides-insights-ui-test.mjs`
 9. Guides insights: the list and `/api/guides/trend` share `filteredGuides`; the trend reuses `trendBuckets.ts` (views and open downloads from `GuideDailyStat` with weights, requests from `GuideRequest`, first downloads from `firstDownloadedAt`); the web `TrendChart` is config driven (`DASHBOARD_TREND`, `GUIDES_TREND`)
 
 ### V1.5 - Interactive dashboard trends
 1. `GET /api/dashboard/trend?range|from|to&metric=leads|viewings|won&group=day|week|month&compare=1` returns buckets (label, tooltip title, count, value, previous period count, running total, current marker, breakdown) plus totals (change, average, peak, active periods)
-2. Bucketing rules in `api/src/lib/trendBuckets.ts` (unit tested): day only up to 120 days, week from 14 days, month from 45 days; unavailable groupings fall back to the automatic one
+2. Bucketing rules in `apps/api/src/modules/dashboard/trendBuckets.ts` (unit tested): day only up to 120 days, week from 14 days, month from 45 days; unavailable groupings fall back to the automatic one
 3. Date presets now include 6m (180d) and 1y (365d); custom ranges are capped at 400 days
-4. UI: `web/src/components/TrendChart.tsx` on the dashboard
-5. Tests: `api/tests/dashboardTrend.test.ts`, browser test `web/scripts/trend-ui-test.mjs`
+4. UI: `apps/web/src/components/TrendChart.tsx` on the dashboard
+5. Tests: `apps/api/tests/dashboardTrend.test.ts`, browser test `apps/web/scripts/trend-ui-test.mjs`
 
 ### Database migrations (from V1.5 onward)
 1. Prisma Migrate with a baseline of three migrations rebuilt from git history; the main database was marked as applied after a replay on a scratch database matched `schema.prisma`

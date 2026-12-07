@@ -22,3 +22,10 @@ design/exports/
 .pytest_cache/
 __pycache__/
 .vercel/
+
+/test-results/
+/playwright-report/
+.venv/
+
+# Local UI review backlog
+/docs/reviews/ui-audit.md

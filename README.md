@@ -10,15 +10,17 @@ Atrium helps real estate brokers manage enquiries, schedule viewings and share p
 
 Suppose a buyer enquires twice. One record has the viewing appointment and the other has the broker’s notes. Deleting either record outright would lose context.
 
-The broker chooses which lead to keep. The [merge route](api/src/routes/leads.ts) checks that the selected records belong to the brokerage. If a record marked for removal has a private client conversation, the route refuses the merge. The broker can keep that record as primary or leave the leads separate.
+The broker chooses which lead to keep. The [merge controller](apps/api/src/modules/leads/pipeline.ts) checks that the selected records belong to the brokerage. If a record marked for removal has a private client conversation, the route refuses the merge. The broker can keep that record as primary or leave the leads separate.
 
-For an accepted merge, a single database transaction moves related records, including notes, activity and calendar events, to the retained lead. It removes the duplicates and records the merge. The [integration cases](api/tests/leads-bulk-merge.test.ts) cover moving related records, merging several duplicates and rejecting invalid selections.
+For an accepted merge, a [single database transaction](apps/api/src/modules/leads/merge.ts) moves related records, including notes, activity and calendar events, to the retained lead. It removes the duplicates and records the merge. The [integration cases](apps/api/tests/leads-bulk-merge.test.ts) cover moving related records, merging several duplicates and rejecting invalid selections.
+
+[Current roadmap](docs/plan.md) · [Architecture](docs/architecture.md) · [Changes](docs/change-notes.md) · [Verification](docs/acceptance/overhaul.md)
 
 ## Stack
 
-- `web/` - Next.js (App Router) + Tailwind - Cove UI (brokerage CRM)
-- `admin/` - Next.js Atrium Ops (platform operators) on port 3001
-- `api/` - Express + Better Auth + Prisma + PostgreSQL
+- `apps/web/` - Next.js (App Router) + Tailwind - Cove UI (brokerage CRM)
+- `apps/admin/` - Next.js Atrium Ops (platform operators) on port 3001
+- `apps/api/` - Express + Better Auth + Prisma + PostgreSQL
 
 Accounts are **invite-only**. Public self-signup is disabled. Platform operators provision brokerages in Ops.
 
@@ -28,18 +30,20 @@ See the [screenshot gallery](design/screenshots/README.md) for the CRM, client l
 
 ## Quick start
 
+From the repository root run `npm ci` and `npm run generate`. Use separate terminals for each application. Read the [test setup](docs/testing.md) before seeding and the [deployment guide](docs/deployment.md) before moving existing files.
+
 Use a working Node.js runtime (the local setup was verified with Node 24).
-Set `PUBLIC_API_URL` in `api/.env` to the externally reachable API origin when deploying;
+Set `PUBLIC_API_URL` in `apps/api/.env` to the externally reachable API origin when deploying;
 uploaded image links use this origin. Historical localhost upload links are rebased in API responses.
 
 If port 4000 is occupied, run the API with `PORT=4100 BETTER_AUTH_URL=http://localhost:4100 PUBLIC_API_URL=http://localhost:4100 npm run dev`,
 and run both frontends with `NEXT_PUBLIC_API_URL=http://localhost:4100 npm run dev`.
-For API tests on this port, use `API_URL=http://localhost:4100 npm test` from `api/`.
+For API tests on this port, use `API_URL=http://localhost:4100 npm test` from `apps/api/`.
 
 ### Regression checks
 
 - From the repository root, run `uv run --with pytest --with Pillow pytest -q tests/test_screenshot_gallery.py` to check the tracked gallery paths and decode each linked screenshot. This check runs offline once its dependencies are installed.
-- With the local API and CRM running, the demo brokerage seeded with leads, and Playwright Chromium installed, run `npm run test:mobile` from `web/`. It checks all 11 workspace pages at four widths, plus mobile navigation, lead details, the add-lead dialog, and calendar selection.
+- With the local API and CRM running, the demo brokerage seeded with leads, and Playwright Chromium installed, run `npm run test:mobile` from `apps/web/`. It checks all 11 workspace pages at four widths, plus mobile navigation, lead details, the add-lead dialog, and calendar selection.
 
 ### 1. Database
 
@@ -52,27 +56,24 @@ createdb atrium   # if needed
 ### 2. API
 
 ```bash
-cd api
-cp .env.example .env   # set CLIENT_ORIGIN=3000 and ADMIN_ORIGIN=3001
-npm install
+cd apps/api
+cp .env.example .env   # configure database, secret and full HTTP origins
 npm run db:deploy      # applies migrations, backs up first, logs to prisma/apply-log.md
-npm run db:seed
+npm run db:seed        # disposable local database only
 npm run dev            # http://localhost:4000
 ```
 
 ### 3. Web (CRM)
 
 ```bash
-cd web
-npm install
+cd apps/web
 npm run dev            # http://localhost:3000
 ```
 
 ### 4. Admin (Ops)
 
 ```bash
-cd admin
-npm install
+cd apps/admin
 npm run dev            # http://localhost:3001
 ```
 
@@ -119,7 +120,7 @@ Brokers, org admins, and owners work only in the CRM (`:3000`). Invite links alw
 - Each request becomes a lead (new `GUIDE` source) or joins an existing one by email or phone, with a follow-up task for the guide owner
 - Open or form-first per guide, views and downloads counted, request log and CSV, guide section in Reports (screen, PDF, CSV)
 - Safety: private file storage, token links, honeypot, rate limits, hashed IPs, consent wording stored with each request
-- Demo data: `cd api && npx tsx scripts/seed-guides.ts` (7 guides, 46 requests, a month of views)
+- Demo data: `cd apps/api && npx tsx scripts/seed-guides.ts` (7 guides, 46 requests, a month of views)
 
 **V1.5**
 - Dashboard trend chart you can explore: New leads, Viewings or Deals won; group by Day, Week or Month; ranges 7d, 14d, 30d, 90d, 6m, 1y or custom
@@ -127,12 +128,12 @@ Brokers, org admins, and owners work only in the CRM (`:3000`). Invite links alw
 - Sort by Date, Highest or Lowest (ranking view)
 - Compare to the previous period (change, percentage and a comparison line), average line, peak and active periods
 - Hover any bar for the date span, share of the period, running total, change vs previous, and a source or outcome breakdown; click a bar to pin it
-- Demo history: `cd api && npx tsx scripts/seed-history.ts` (about 250 leads, viewings and deals over 12 months)
+- Demo history: `cd apps/api && npx tsx scripts/seed-history.ts` (about 250 leads, viewings and deals over 12 months)
 
 **Database migrations**
-- Every schema change is a Prisma migration in `api/prisma/migrations/` (never `db push`)
-- `api/prisma/CHANGELOG.md` explains each change (purpose, tables, data impact, risk, reversal)
-- `api/prisma/apply-log.md` records every run: when, who, commit, database, result
+- Every schema change is a Prisma migration in `apps/api/prisma/migrations/` (never `db push`)
+- `apps/api/prisma/CHANGELOG.md` explains each change (purpose, tables, data impact, risk, reversal)
+- `apps/api/prisma/apply-log.md` records every run: when, who, commit, database, result
 - `npm run db:status` (drift check), `npm run db:history` (what the database recorded), `npm run db:deploy`, `npm run db:new -- name`
 
 Messaging (WhatsApp) is deferred until Meta Cloud API credentials - no mock inbox.
@@ -149,4 +150,4 @@ See `docs/PRODUCT.md` and `docs/STACK.md`.
 - For sensitive conversations, select **Require PIN** and share the generated six-digit PIN separately from the link. Five incorrect PIN attempts invalidate the invitation. The client only needs the PIN when opening the invite.
 - Use the paperclip to send one attachment per message, with an optional caption. JPG, PNG, WebP, GIF, PDF, DOCX, XLSX, PPTX, TXT, and CSV files up to 10 MB are supported. Images can be previewed in chat, and downloads require access to the conversation.
 - Set the API's `CLIENT_ORIGIN` to the publicly reachable HTTPS CRM address before sharing links with clients. A localhost address works only on the development machine.
-- With local servers and Playwright Chromium installed, run `API_URL=http://localhost:4100 npm run test:chat` from `api/` to exercise both chat workflows with temporary brokerages.
+- With local servers and Playwright Chromium installed, run `API_URL=http://localhost:4100 npm run test:chat` from `apps/api/` to exercise both chat workflows with temporary brokerages.

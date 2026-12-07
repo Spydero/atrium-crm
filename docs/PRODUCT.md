@@ -1,5 +1,7 @@
 # Atrium - Product goal
 
+See the [current roadmap](plan.md) and [acceptance record](acceptance/overhaul.md) for delivery status.
+
 **Product name: Atrium**  
 Showcase / portfolio demo of a **market-agnostic** brokerage OS.  
 Inspiration only: products like Ruby CRM. **Not a Dubai clone.** Location, currency, portals, and labels come from org config, not from the product’s DNA.  

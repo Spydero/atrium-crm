@@ -1,5 +1,7 @@
 # Leads layout plan (Kanban vs alternatives)
 
+Historical planning record. See the [current roadmap](plan.md) for implementation and verification status.
+
 Plan only. Source: industry patterns (Follow Up Boss, kvCORE, HubSpot, Salesforce, Pipedrive, Linear) applied to Atrium. Refined 2026-10-31 after Lost-discoverability + volume review.
 
 ## Verdict: hybrid

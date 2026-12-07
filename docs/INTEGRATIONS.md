@@ -1,5 +1,7 @@
 # Atrium - Integration strategy
 
+For current API boundaries, hosted origins and file storage see the [API map](api.md) and [deployment guide](deployment.md).
+
 What real brokerage products do (and what we do): **own the core, rent the pipes, never scrape.**
 
 ---

@@ -1,5 +1,7 @@
 # V1.4 Plan: Downloadable Guides
 
+Historical planning record. See the [current roadmap](plan.md) for implementation and verification status.
+
 Status: **built (phases A to D).** Phase E (build guides inside Atrium, email and WhatsApp delivery) is still open. Decisions marked **[confirm]** were answered, see "Answers received".
 
 ## 1. What a downloadable guide is
