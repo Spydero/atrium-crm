@@ -1,6 +1,6 @@
 # Overhaul verification · 7 December 2026
 
-**Local review pending.** Tested the uncommitted codex/atrium-overhaul worktree based on 49d4f0f plus the existing storage changes. No release commit or PR exists. Repeat against the exact proposed commit.
+**Under review in [PR #1](https://github.com/Spydero/atrium-crm/pull/1).** The original overhaul was committed as ea49fe8 on top of 49d4f0f. The tables below preserve the earlier baseline. Use the latest GitHub Actions run for the exact tested revision.
 
 ## Baseline
 
@@ -23,8 +23,12 @@ macOS, Node 24, Python 3.13, isolated PostgreSQL and Playwright Chromium. Used s
 
 A browser rerun initially inherited the API port and failed to connect. Explicit per-service ports resolved it. See [test setup](../testing.md).
 
+## Logging follow-up
+
+Local checks on the follow-up to ea49fe8 passed TypeScript across all workspaces, 149 Node tests and 56 pytest cases against isolated PostgreSQL. The request test checks concurrent identity separation, route templates, correlation and secret omission. The spend test checks saved and cleared amounts. The local browser chat suite passed, including link issuance and revocation audit assertions. See [coverage and limitations](../logging.md). Hosted results are recorded separately by revision.
+
 ## Release gates
 
-GitHub main requires a PR, resolved conversations, an up-to-date branch and the Atrium verification job, including for administrators. Force pushes and deletion are disabled. GitHub requires zero independent approvals to support a solo owner. Owner sign-off remains manual. The workflow exists locally and must reach a PR before its required check can run.
+GitHub main requires a PR, resolved conversations, an up-to-date branch and the Atrium verification job, including for administrators. Force pushes and deletion are disabled. GitHub requires zero independent approvals to support a solo owner. Owner sign-off remains manual. The workflow runs on PR updates and pushes to main.
 
 Review dependency changes from consolidating three lockfiles. Confirm hosting roots, migrate existing uploaded bytes if changing storage mode, review audit retention and run hosted CI. No production deployment, restore rehearsal, external integration certification, owner approval, merge or post-merge verification has occurred. Remaining large views and domain handlers are listed in the roadmap.

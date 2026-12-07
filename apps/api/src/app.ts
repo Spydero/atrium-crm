@@ -1,4 +1,5 @@
-import { requestLog } from "./middleware/requestLog.js";
+import { failure } from "./lib/logging.js";
+import { requestLog, mountLog } from "./middleware/requestLog.js";
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
@@ -40,7 +41,7 @@ app.use(
       return cb(new Error(`Origin ${origin} not allowed`));
     },
     credentials: true,
-    exposedHeaders: ["Content-Disposition"],
+    exposedHeaders: ["Content-Disposition", "X-Request-Id"],
   }),
 );
 
@@ -73,29 +74,29 @@ app.use((_req, res, next) => {
 
 app.get("/health", (_req, res) => res.json({ ok: true, service: "atrium-api" }));
 
-app.use("/api/listings", listingsRouter);
-app.use("/api/leads", leadsRouter);
-app.use("/api/calendar", calendarRouter);
-app.use("/api/money", moneyRouter);
-app.use("/api/shortlists", shortlistsRouter);
-app.use("/api/dashboard", dashboardRouter);
-app.use("/api/bootstrap", bootstrapRouter);
-app.use("/api/platform", platformRouter);
-app.use("/api/invites", invitesRouter);
-app.use("/api/messages", messagesRouter);
-app.use("/api/client-chat", clientChatRouter);
-app.use("/api/testing", testingRouter);
-app.use("/api/places", placesRouter);
-app.use("/api/settings", settingsRouter);
-app.use("/api/reports", reportsRouter);
-app.use("/api/guides", guidesRouter);
-app.use("/api/public", publicGuidesRouter);
+app.use("/api/listings", mountLog("/api/listings"), listingsRouter);
+app.use("/api/leads", mountLog("/api/leads"), leadsRouter);
+app.use("/api/calendar", mountLog("/api/calendar"), calendarRouter);
+app.use("/api/money", mountLog("/api/money"), moneyRouter);
+app.use("/api/shortlists", mountLog("/api/shortlists"), shortlistsRouter);
+app.use("/api/dashboard", mountLog("/api/dashboard"), dashboardRouter);
+app.use("/api/bootstrap", mountLog("/api/bootstrap"), bootstrapRouter);
+app.use("/api/platform", mountLog("/api/platform"), platformRouter);
+app.use("/api/invites", mountLog("/api/invites"), invitesRouter);
+app.use("/api/messages", mountLog("/api/messages"), messagesRouter);
+app.use("/api/client-chat", mountLog("/api/client-chat"), clientChatRouter);
+app.use("/api/testing", mountLog("/api/testing"), testingRouter);
+app.use("/api/places", mountLog("/api/places"), placesRouter);
+app.use("/api/settings", mountLog("/api/settings"), settingsRouter);
+app.use("/api/reports", mountLog("/api/reports"), reportsRouter);
+app.use("/api/guides", mountLog("/api/guides"), guidesRouter);
+app.use("/api/public", mountLog("/api/public"), publicGuidesRouter);
 
 app.use((error: unknown, _req: express.Request, res: express.Response, next: express.NextFunction) => {
   if (res.headersSent) return next(error);
   if (error && typeof error === "object" && "name" in error && error.name === "MulterError") {
     return res.status(400).json({ error: "Upload rejected: check the file size and form field" });
   }
-  console.error(JSON.stringify({ requestId: res.getHeader("X-Request-Id"), error: error instanceof Error ? error.name : "UnknownError" }));
+  failure("http.exception", error);
   res.status(500).json({ error: "Request failed" });
 });

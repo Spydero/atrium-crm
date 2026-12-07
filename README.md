@@ -14,7 +14,7 @@ The broker chooses which lead to keep. The [merge controller](apps/api/src/modul
 
 For an accepted merge, a [single database transaction](apps/api/src/modules/leads/merge.ts) moves related records, including notes, activity and calendar events, to the retained lead. It removes the duplicates and records the merge. The [integration cases](apps/api/tests/leads-bulk-merge.test.ts) cover moving related records, merging several duplicates and rejecting invalid selections.
 
-[Current roadmap](docs/plan.md) · [Architecture](docs/architecture.md) · [Changes](docs/change-notes.md) · [Verification](docs/acceptance/overhaul.md)
+[Logging and audit coverage](docs/logging.md) · [Current roadmap](docs/plan.md) · [Architecture](docs/architecture.md) · [Changes](docs/change-notes.md) · [Verification](docs/acceptance/overhaul.md)
 
 ## Stack
 

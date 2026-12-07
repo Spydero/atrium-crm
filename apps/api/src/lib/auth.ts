@@ -1,3 +1,4 @@
+import { log } from "./logging.js";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { prisma } from "./prisma.js";
@@ -11,6 +12,7 @@ function origins(): string[] {
 }
 
 export const auth = betterAuth({
+  logger: { level: "warn", log: level => log("auth.diagnostic", {}, level) },
   database: prismaAdapter(prisma, { provider: "postgresql" }),
   baseURL: process.env.BETTER_AUTH_URL || "http://localhost:4000",
   secret: process.env.BETTER_AUTH_SECRET,

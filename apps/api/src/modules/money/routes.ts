@@ -153,8 +153,8 @@ moneyRouter.put("/spend", async (req: AuthedRequest, res) => {
   }
 
   const actorId = userId(req);
-  await prisma.$transaction(
-    parsed.data.entries.map((e) => {
+  await prisma.$transaction([
+    ...parsed.data.entries.map((e) => {
       const source = normalizeChannelKey(e.source);
       if (e.amount == null) {
         return prisma.sourceSpend.deleteMany({
@@ -175,7 +175,14 @@ moneyRouter.put("/spend", async (req: AuthedRequest, res) => {
         update: { amount: e.amount, updatedById: actorId },
       });
     }),
-  );
+    prisma.audit.create({ data: {
+      organizationId, actorId, action: "spend.saved", targetId: month,
+      details: {
+        requestId: String(res.getHeader("X-Request-Id")),
+        entries: parsed.data.entries.map(({ source, amount }) => ({ source: normalizeChannelKey(source), amount })),
+      },
+    } }),
+  ]);
 
   res.json(await spendRowsForMonth(organizationId, month));
 });

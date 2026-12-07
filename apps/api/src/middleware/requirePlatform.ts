@@ -1,3 +1,4 @@
+import { failure } from "../lib/logging.js";
 import type { NextFunction, Response } from "express";
 import { prisma } from "../lib/prisma.js";
 import { isPlatformOperator } from "../lib/roles.js";
@@ -36,7 +37,7 @@ export function requirePlatform(req: AuthedRequest, res: Response, next: NextFun
       };
       next();
     } catch (e) {
-      console.error(e);
+      failure("auth.authorization_failed", e);
       res.status(500).json({ error: "Auth check failed" });
     }
   });

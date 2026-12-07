@@ -1,3 +1,4 @@
+import { trace, failure } from "../lib/logging.js";
 import type { NextFunction, Request, Response } from "express";
 import { fromNodeHeaders } from "better-auth/node";
 import { auth } from "../lib/auth.js";
@@ -56,9 +57,12 @@ export async function requireAuth(
     user.role = dbUser.role;
     user.platformRole = dbUser.platformRole;
 
+    const context = trace.getStore();
+    if (context) { context.actorId = user.id; context.organizationId = dbUser.organizationId ?? undefined; }
     req.session = session;
     next();
-  } catch {
+  } catch (error) {
+    failure("auth.lookup_failed", error);
     return res.status(401).json({ error: "Unauthorized" });
   }
 }

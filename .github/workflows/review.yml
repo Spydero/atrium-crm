@@ -41,7 +41,7 @@ jobs:
       - run: npm run generate && npm run check && npm run build
       - run: npm run lint -w web && npm run lint -w admin
       - run: npx prisma migrate deploy --schema apps/api/prisma/schema.prisma
-      - run: npm run db:seed -w atrium-api
+      - run: npm run db:seed -w atrium-api > "$RUNNER_TEMP/atrium-seed.log"
       - run: npx playwright install --with-deps chromium
       - name: Exercise the isolated stack
         run: |
@@ -51,7 +51,30 @@ jobs:
           for url in "$API_URL/health" "$CLIENT_ORIGIN/login" "$ADMIN_ORIGIN/login"; do
             curl --retry 12 --retry-connrefused --retry-delay 1 -fsS "$url" >/dev/null
           done
-          npm test
-          npm run test:browser
-          npm run test:mobile
-          npm run test:chat -w atrium-api
+          check() {
+            local name="$1"
+            shift
+            if "$@"; then
+              echo "- $name passed" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "- $name failed" >> "$GITHUB_STEP_SUMMARY"
+              return 1
+            fi
+          }
+          check "API and pytest" npm test
+          check "Browser workflows" npm run test:browser
+          check "Mobile layouts" npm run test:mobile
+          check "Chat and access audit" npm run test:chat -w atrium-api
+      - name: Record verification revision
+        if: always()
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          RESULT: ${{ job.status }}
+        run: |
+          {
+            echo "### Atrium verification"
+            echo "- Proposed revision $HEAD_SHA"
+            echo "- Workflow revision $GITHUB_SHA"
+            echo "- Result before summary $RESULT"
+            echo "- [Step logs]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
+          } >> "$GITHUB_STEP_SUMMARY"

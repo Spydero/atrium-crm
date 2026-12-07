@@ -1,3 +1,4 @@
+import { failure } from "../lib/logging.js";
 import type { NextFunction, Response } from "express";
 import { prisma } from "../lib/prisma.js";
 import { roleAtLeast, type OrgRole } from "../lib/roles.js";
@@ -31,7 +32,7 @@ export function requireOrgRole(min: OrgRole) {
       }
       next();
     } catch (e) {
-      console.error(e);
+      failure("auth.authorization_failed", e);
       res.status(500).json({ error: "Auth check failed" });
     }
   };

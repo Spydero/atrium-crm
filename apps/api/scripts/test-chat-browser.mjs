@@ -204,6 +204,11 @@ try {
   assert.equal((await c.context.request.get(clientFilePath, { headers: { Authorization: `Bearer ${clientSession}` } })).status(), 401);
   assert.equal((await a.context.request.get(`${api}/api/messages/${chatId}/attachments/${photoMessage.id}`)).status(), 404);
   assert.equal(await prisma.clientChatPass.count({ where: { conversationId: chatId } }), 0);
+  const history = await prisma.audit.findMany({ where: { targetId: chatId } });
+  assert.ok(history.some(row => row.action === "chat.access_revoked" && row.actorId === bob.id));
+  const issued = history.find(row => row.action === "chat.link_issued" && row.details.pinRequired);
+  assert.ok(issued?.details.requestId);
+  assert.deepEqual(Object.keys(issued.details).sort(), ["expiresAt", "pinRequired", "requestId"]);
   const replacement = await createLink(b, "Create chat link", 30);
   await c.page.goto(replacement);
   await c.page.getByRole("button", { name: "Open private chat" }).click();
@@ -225,6 +230,7 @@ try {
   console.log("PIN prompt, separate clipboard values, attempt limit, handoff, revocation, and invite expiry passed. No browser exceptions.");
 } finally {
   await browser.close();
+  await prisma.audit.deleteMany({ where: { organizationId: { in: orgIds } } });
   await prisma.user.deleteMany({ where: { organizationId: { in: orgIds } } });
   await prisma.organization.deleteMany({ where: { id: { in: orgIds } } });
   await prisma.$disconnect();

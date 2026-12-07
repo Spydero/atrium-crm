@@ -259,6 +259,10 @@ messagesRouter.post("/client", async (req: AuthedRequest, res) => {
       pinDigest: pin && secret ? digestPin(raw, pin, secret).toString("hex") : null,
     } });
     await tx.conversation.update({ where: { id: conversation.id }, data: { accessEnabled: true } });
+    await tx.audit.create({ data: {
+      organizationId: user.organizationId, actorId: user.id, action: "chat.link_issued", targetId: conversation.id,
+      details: { requestId: String(res.getHeader("X-Request-Id")), pinRequired: Boolean(pin), expiresAt: expiresAt?.toISOString() ?? null },
+    } });
     return true;
   });
   if (!issued) return res.sendStatus(404);
@@ -276,7 +280,13 @@ messagesRouter.post("/:id/revoke", async (req: AuthedRequest, res) => {
       where: { id, leadId: { not: null }, ...staffScope(user) },
       data: { accessEnabled: false, accessVersion: { increment: 1 } },
     });
-    if (result.count) await tx.clientChatPass.deleteMany({ where: { conversationId: id } });
+    if (result.count) {
+      await tx.clientChatPass.deleteMany({ where: { conversationId: id } });
+      await tx.audit.create({ data: {
+        organizationId: user.organizationId, actorId: user.id, action: "chat.access_revoked", targetId: id,
+        details: { requestId: String(res.getHeader("X-Request-Id")) },
+      } });
+    }
     return result.count;
   });
   res.sendStatus(revoked ? 204 : 404);

@@ -261,6 +261,16 @@ describe("money map API + compute", () => {
       }),
     });
     assert.equal(clear.status, 200);
+    for (const [response, amount] of [[put, 1234], [clear, null]] as const) {
+      const requestId = response.headers.get("X-Request-Id");
+      assert.ok(requestId);
+      const record = await prisma.audit.findFirstOrThrow({ where: {
+        organizationId: orgId, targetId: month, action: "spend.saved",
+        details: { path: ["requestId"], equals: requestId },
+      } });
+      assert.ok(record.actorId);
+      assert.deepEqual(record.details, { requestId, entries: [{ source: "whatsapp", amount }] });
+    }
     const cleared = (await clear.json()).rows.find((r: { source: string }) => r.source === "whatsapp");
     assert.equal(cleared.amount, null);
 
