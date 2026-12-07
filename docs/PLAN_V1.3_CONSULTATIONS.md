@@ -1,5 +1,7 @@
 # V1.3 Plan: Consultation Programme
 
+Historical planning record. See the [current roadmap](plan.md) for implementation and verification status.
+
 Status: **plan only, nothing built yet.** Decisions marked **[confirm]** need your answer before build.
 
 ## 1. What we are building
@@ -70,7 +72,7 @@ Also needed:
 
 ## 5. Availability and slot engine
 
-A pure module `api/src/lib/slots.ts` with no database access, so it is fully unit tested (same approach as `leadTools.ts`).
+A pure module `apps/api/src/lib/slots.ts` with no database access, so it is fully unit tested (same approach as `leadTools.ts`).
 
 Inputs: rules, exceptions, existing busy intervals (consultations plus assigned calendar events), duration, buffer, minimum notice, window, timezone, now.
 Output: free start times per host, merged for "any agent".

@@ -1,5 +1,7 @@
 # Atrium workflows
 
+See the [database map](database-workflows.md) for transactional evidence and the [permissions guide](permissions.md) for access boundaries.
+
 This document maps the buyer journey across the CRM, client links, and Ops. The first build connects shortlists to leads and lets a buyer request a viewing. [Product goals and roadmap](PRODUCT.md)
 
 ## Who does what

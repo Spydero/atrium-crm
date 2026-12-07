@@ -1,5 +1,7 @@
 # Jojo walkthrough: test order + leftover backlog
 
+Historical planning record. See the [current roadmap](plan.md) for implementation and verification status.
+
 Condensed from the 2026-11-01 deep audit. Full detail lived in that chat; this is the working checklist.
 
 **Do not** run `npm run db:seed` / `db:seed:demo` on the Jojo database — seed wipes every org. Keep `TESTING_ENABLED` off for Jojo. Use a separate browser profile for Ops (`:3001`).

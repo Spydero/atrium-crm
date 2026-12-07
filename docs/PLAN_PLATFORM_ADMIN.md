@@ -1,8 +1,10 @@
 # Platform admin + real accounts
 
-Control plane = Ops (`admin/` :3001). Application plane = CRM (`web/` :3000). Same Postgres + Express API. Brokers never use Ops.
+Historical planning record. See the [current roadmap](plan.md) for implementation and verification status.
 
-Informed by WorkOS invite-only signup, Auth0 org invitations, AWS control-plane vs application-plane, and [Grok provisioning plan](d7f0a214-d079-4619-9f62-a1f87cc5ec36).
+Control plane = Ops (`apps/admin/` :3001). Application plane = CRM (`apps/web/` :3000). Same Postgres + Express API. Brokers never use Ops.
+
+Informed by WorkOS invite-only signup, Auth0 org invitations, AWS control-plane vs application-plane, and the external Grok provisioning plan (reference d7f0a214-d079-4619-9f62-a1f87cc5ec36).
 
 ## Roles
 

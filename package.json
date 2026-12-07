@@ -1,0 +1,18 @@
+{
+  "name": "atrium",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev -w atrium-api",
+    "dev:web": "npm run dev -w web",
+    "dev:admin": "npm run dev -w admin",
+    "generate": "npm run db:generate -w atrium-api",
+    "check": "npm run check --workspaces",
+    "build": "npm run build -w web && npm run build -w admin",
+    "test": "npm test -w atrium-api && python3 -m pytest -q",
+    "test:mobile": "npm run test:mobile -w web",
+    "test:browser": "playwright test tests/browser"
+  }
+}
